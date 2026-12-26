@@ -817,3 +817,40 @@ body {
   background-color: var(--accent-soft);
   color: var(--accent);
 }
+
+/* Notion sync button */
+.header-side {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.btn-notion {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border-sand-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-notion:hover:not(:disabled) {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.btn-notion:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.btn-notion:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

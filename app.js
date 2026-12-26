@@ -644,6 +644,54 @@
     showToast,
   };
 
+  const NOTION_SYNC_URL = "https://aipm-notion-sync.jason-cheng1001-tw.workers.dev";
+  const notionSyncBtnEl = document.getElementById("notion-sync-btn");
+
+  async function syncWithNotion() {
+    if (!notionSyncBtnEl || notionSyncBtnEl.disabled) {
+      return;
+    }
+
+    const defaultLabel = notionSyncBtnEl.textContent;
+    notionSyncBtnEl.disabled = true;
+    notionSyncBtnEl.textContent = "同步中...";
+
+    try {
+      const response = await fetch(NOTION_SYNC_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tasks: state.tasks }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !Array.isArray(data.tasks)) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+
+      const s = data.summary || {};
+      window.kanbanSync.replaceTasks(
+        data.tasks,
+        [
+          "Notion 同步完成",
+          `看板新增 ${s.addedToBoard ?? 0} 筆`,
+          `Notion 新增 ${s.addedToNotion ?? 0} 筆`,
+          `以 Notion 為準更新 ${s.updatedOnBoard ?? 0} 筆`,
+          `無變更 ${s.unchanged ?? 0} 筆`,
+          `略過格式不符 ${s.skipped ?? 0} 筆`,
+        ].join("\n")
+      );
+    } catch (error) {
+      showToast(`Notion 同步失敗：${error.message}`, 8000);
+    } finally {
+      notionSyncBtnEl.disabled = false;
+      notionSyncBtnEl.textContent = defaultLabel;
+    }
+  }
+
+  if (notionSyncBtnEl) {
+    notionSyncBtnEl.addEventListener("click", syncWithNotion);
+  }
+
   bindEvents();
   render();
 })();
