@@ -451,6 +451,21 @@ body {
   word-break: break-word;
   overflow-wrap: anywhere;
   flex: 1;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 1px 3px;
+  margin-left: -3px;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.task-text:hover,
+.task-text:focus-visible {
+  background-color: var(--bg-page);
+  outline: none;
+}
+
+.task-text:focus-visible {
+  box-shadow: var(--focus-ring);
 }
 
 .column[data-status="done"] .task-text {
@@ -459,17 +474,26 @@ body {
   text-decoration-thickness: 1px;
 }
 
+.task-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin: -3px -4px 0 0;
+}
+
+.edit-btn,
 .delete-btn {
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
-  margin: -3px -4px 0 0;
+  margin: 0;
   padding: 0;
   border: none;
   border-radius: 6px;
   background: transparent;
   color: #B4A69A;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -479,10 +503,22 @@ body {
   transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
+.delete-btn {
+  font-size: 1.15rem;
+}
+
+.task-card:hover .edit-btn,
+.edit-btn:hover,
+.edit-btn:focus-visible,
 .task-card:hover .delete-btn,
 .delete-btn:hover,
 .delete-btn:focus-visible {
   opacity: 1;
+}
+
+.edit-btn:hover {
+  background-color: var(--accent-soft);
+  color: var(--accent);
 }
 
 .delete-btn:hover {
@@ -490,16 +526,119 @@ body {
   color: var(--priority-high-text);
 }
 
+.edit-btn:focus-visible,
 .delete-btn:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
 @media (hover: none) and (pointer: coarse) {
+  .edit-btn,
   .delete-btn {
     opacity: 0.95;
     color: var(--text-secondary);
   }
+}
+
+/* Inline edit form */
+.task-card.is-editing {
+  cursor: default;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring), var(--shadow-card-hover);
+}
+
+.task-card.is-editing:active {
+  cursor: default;
+}
+
+.task-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.edit-title-input,
+.edit-category-select,
+.edit-priority-select,
+.edit-status-select,
+.edit-assignee-input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--border-sand);
+  border-radius: var(--radius-sm);
+  background-color: #FFFFFF;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.edit-title-input {
+  height: 36px;
+  font-size: 0.9rem;
+}
+
+.edit-title-input:focus,
+.edit-category-select:focus,
+.edit-priority-select:focus,
+.edit-status-select:focus,
+.edit-assignee-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.edit-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn-save,
+.btn-cancel {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-save {
+  border: none;
+  background-color: var(--accent);
+  color: #FFFDF9;
+}
+
+.btn-save:hover {
+  background-color: var(--accent-hover);
+}
+
+.btn-cancel {
+  border: 1px solid var(--border-sand-strong);
+  background-color: var(--bg-page);
+  color: var(--text-secondary);
+}
+
+.btn-cancel:hover {
+  background-color: var(--bg-column);
+  color: var(--text-primary);
+}
+
+.btn-save:focus-visible,
+.btn-cancel:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* Badges / meta */

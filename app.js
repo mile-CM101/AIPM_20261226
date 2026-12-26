@@ -49,9 +49,16 @@
   const dropzones = Array.from(document.querySelectorAll("[data-dropzone]"));
   const columns = Array.from(document.querySelectorAll(".column"));
 
+  const STATUS_LABELS = {
+    todo: "To-do",
+    process: "Process",
+    done: "Done",
+  };
+
   const state = {
     tasks: loadTasks(),
     filter: "all",
+    editingTaskId: null,
   };
 
   let draggedTaskId = null;
@@ -65,7 +72,7 @@
       return null;
     }
 
-    const text = typeof raw.text === "string" ? raw.text.trim() : "";
+    const text = typeof raw.text === "string" ? raw.text.trim().slice(0, 50) : "";
     if (!text) {
       return null;
     }
@@ -117,7 +124,7 @@
   }
 
   function addTask(text, category, priority, assignee) {
-    const trimmedText = typeof text === "string" ? text.trim() : "";
+    const trimmedText = typeof text === "string" ? text.trim().slice(0, 50) : "";
     if (!trimmedText) {
       return false;
     }
@@ -149,8 +156,69 @@
     }
 
     task.status = nextStatus;
+    if (state.editingTaskId === id) {
+      state.editingTaskId = null;
+    }
     saveTasks(state.tasks);
     render();
+  }
+
+  function startEditing(id) {
+    if (!id || !state.tasks.some((item) => item.id === id)) {
+      return;
+    }
+
+    state.editingTaskId = id;
+    render();
+
+    const activeCard = document.querySelector(`.task-card[data-id="${CSS.escape(id)}"]`);
+    const titleInput = activeCard ? activeCard.querySelector(".edit-title-input") : null;
+    if (titleInput) {
+      titleInput.focus();
+      titleInput.select();
+    }
+  }
+
+  function cancelEditing() {
+    if (state.editingTaskId === null) {
+      return;
+    }
+
+    state.editingTaskId = null;
+    render();
+  }
+
+  function updateTask(id, updates) {
+    if (!id || !updates || typeof updates !== "object") {
+      return false;
+    }
+
+    const trimmedText = typeof updates.text === "string" ? updates.text.trim().slice(0, 50) : "";
+    if (!trimmedText) {
+      return false;
+    }
+
+    const task = state.tasks.find((item) => item.id === id);
+    if (!task) {
+      return false;
+    }
+
+    task.text = trimmedText;
+    if (VALID_CATEGORIES.includes(updates.category)) {
+      task.category = updates.category;
+    }
+    if (VALID_PRIORITIES.includes(updates.priority)) {
+      task.priority = updates.priority;
+    }
+    if (VALID_STATUSES.includes(updates.status)) {
+      task.status = updates.status;
+    }
+    task.assignee = typeof updates.assignee === "string" ? updates.assignee.trim() : "";
+
+    state.editingTaskId = null;
+    saveTasks(state.tasks);
+    render();
+    return true;
   }
 
   function deleteTask(id) {
@@ -159,6 +227,9 @@
       return;
     }
 
+    if (state.editingTaskId === id) {
+      state.editingTaskId = null;
+    }
     state.tasks = nextTasks;
     saveTasks(state.tasks);
     render();
@@ -184,12 +255,115 @@
     return badge;
   }
 
+  function createSelectOptions(selectEl, values, labels, selectedValue) {
+    values.forEach((val) => {
+      const option = document.createElement("option");
+      option.value = val;
+      option.textContent = labels[val] ?? val;
+      option.selected = val === selectedValue;
+      selectEl.append(option);
+    });
+  }
+
+  function createTaskEditForm(task) {
+    const form = document.createElement("form");
+    form.className = "task-edit-form";
+    form.noValidate = true;
+
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.className = "edit-title-input";
+    titleInput.value = task.text;
+    titleInput.maxLength = 50;
+    titleInput.required = true;
+    titleInput.placeholder = "輸入待辦事項...";
+    titleInput.setAttribute("aria-label", "編輯任務內容");
+
+    const metaGrid = document.createElement("div");
+    metaGrid.className = "edit-meta-grid";
+
+    const categorySelect = document.createElement("select");
+    categorySelect.className = "edit-category-select";
+    categorySelect.setAttribute("aria-label", "編輯分類");
+    createSelectOptions(categorySelect, VALID_CATEGORIES, CATEGORY_LABELS, task.category);
+
+    const prioritySelect = document.createElement("select");
+    prioritySelect.className = "edit-priority-select";
+    prioritySelect.setAttribute("aria-label", "編輯優先程度");
+    createSelectOptions(prioritySelect, VALID_PRIORITIES, PRIORITY_LABELS, task.priority);
+
+    const statusSelect = document.createElement("select");
+    statusSelect.className = "edit-status-select";
+    statusSelect.setAttribute("aria-label", "編輯狀態");
+    createSelectOptions(statusSelect, VALID_STATUSES, STATUS_LABELS, task.status);
+
+    const assigneeInput = document.createElement("input");
+    assigneeInput.type = "text";
+    assigneeInput.className = "edit-assignee-input";
+    assigneeInput.value = task.assignee;
+    assigneeInput.placeholder = "負責人（選填）";
+    assigneeInput.setAttribute("aria-label", "編輯負責人");
+
+    metaGrid.append(categorySelect, prioritySelect, statusSelect, assigneeInput);
+
+    const actions = document.createElement("div");
+    actions.className = "edit-actions";
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "submit";
+    saveBtn.className = "btn-save";
+    saveBtn.textContent = "儲存";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn-cancel";
+    cancelBtn.textContent = "取消";
+    cancelBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      cancelEditing();
+    });
+
+    actions.append(saveBtn, cancelBtn);
+    form.append(titleInput, metaGrid, actions);
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const updated = updateTask(task.id, {
+        text: titleInput.value,
+        category: categorySelect.value,
+        priority: prioritySelect.value,
+        status: statusSelect.value,
+        assignee: assigneeInput.value,
+      });
+      if (!updated) {
+        titleInput.focus();
+      }
+    });
+
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cancelEditing();
+      }
+    });
+
+    return form;
+  }
+
   function createTaskCard(task) {
     const card = document.createElement("article");
     card.className = "task-card";
-    card.draggable = true;
     card.dataset.id = task.id;
     card.dataset.priority = task.priority;
+
+    if (state.editingTaskId === task.id) {
+      card.classList.add("is-editing");
+      card.draggable = false;
+      card.append(createTaskEditForm(task));
+      return card;
+    }
+
+    card.draggable = true;
 
     const top = document.createElement("div");
     top.className = "task-top";
@@ -197,6 +371,36 @@
     const textEl = document.createElement("p");
     textEl.className = "task-text";
     textEl.textContent = task.text;
+    textEl.title = "點擊或雙擊編輯任務";
+    textEl.tabIndex = 0;
+    textEl.addEventListener("click", (event) => {
+      event.stopPropagation();
+      startEditing(task.id);
+    });
+    textEl.addEventListener("dblclick", (event) => {
+      event.stopPropagation();
+      startEditing(task.id);
+    });
+    textEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        startEditing(task.id);
+      }
+    });
+
+    const actions = document.createElement("div");
+    actions.className = "task-actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "edit-btn";
+    editBtn.setAttribute("aria-label", "編輯任務");
+    editBtn.title = "編輯任務";
+    editBtn.textContent = "✎";
+    editBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      startEditing(task.id);
+    });
 
     const deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
@@ -205,7 +409,8 @@
     deleteBtn.textContent = "×";
     deleteBtn.addEventListener("click", () => deleteTask(task.id));
 
-    top.append(textEl, deleteBtn);
+    actions.append(editBtn, deleteBtn);
+    top.append(textEl, actions);
 
     const meta = document.createElement("div");
     meta.className = "task-meta";
