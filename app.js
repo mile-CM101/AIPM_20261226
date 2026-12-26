@@ -584,6 +584,66 @@
     });
   }
 
+  let toastContainerEl = null;
+
+  function showToast(message, durationMs = 6000) {
+    if (typeof message !== "string" || !message.trim()) {
+      return;
+    }
+
+    if (!toastContainerEl) {
+      toastContainerEl = document.createElement("div");
+      toastContainerEl.className = "toast-container";
+      toastContainerEl.setAttribute("role", "status");
+      toastContainerEl.setAttribute("aria-live", "polite");
+      document.body.append(toastContainerEl);
+    }
+
+    const toast = document.createElement("div");
+    toast.className = "toast";
+
+    const body = document.createElement("p");
+    body.className = "toast-message";
+    body.textContent = message;
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "toast-close";
+    closeBtn.setAttribute("aria-label", "關閉提示");
+    closeBtn.textContent = "×";
+
+    const removeToast = () => toast.remove();
+    closeBtn.addEventListener("click", removeToast);
+
+    toast.append(body, closeBtn);
+    toastContainerEl.append(toast);
+
+    if (durationMs > 0) {
+      window.setTimeout(removeToast, durationMs);
+    }
+  }
+
+  // 供外部同步流程使用：讀取、覆寫任務並顯示提示
+  window.kanbanSync = {
+    getTasks() {
+      return JSON.parse(JSON.stringify(state.tasks));
+    },
+    replaceTasks(tasks, toastMessage) {
+      if (!Array.isArray(tasks)) {
+        return false;
+      }
+      state.tasks = tasks.map(normalizeTask).filter(Boolean);
+      state.editingTaskId = null;
+      saveTasks(state.tasks);
+      render();
+      if (toastMessage) {
+        showToast(toastMessage);
+      }
+      return true;
+    },
+    showToast,
+  };
+
   bindEvents();
   render();
 })();
